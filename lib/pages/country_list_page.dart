@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../models/country.dart';
 import '../services/country_api_service.dart';
@@ -14,17 +14,19 @@ class CountryListPage extends StatefulWidget {
 
 class _CountryListPageState extends State<CountryListPage> {
   final CountryApiService _apiService = CountryApiService();
+
   final TextEditingController _searchController =
   TextEditingController();
 
   late Future<List<Country>> _countriesFuture;
+
   String _searchQuery = '';
 
-  static const Color navyBlue = Color(0xFF163A70);
-  static const Color primaryBlue = Color(0xFF3478F6);
-  static const Color backgroundColor = Color(0xFFF2F7FF);
-  static const Color textColor = Color(0xFF263445);
-  static const Color secondaryText = Color(0xFF7A8799);
+  static const Color navyBlue = Color(0xFF0B1730);
+  static const Color deepBlue = Color(0xFF172B4D);
+  static const Color sunsetOrange = Color(0xFFFF941F);
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color blueGray = Color(0xFFAAB8CC);
 
   @override
   void initState() {
@@ -44,401 +46,734 @@ class _CountryListPageState extends State<CountryListPage> {
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: backgroundColor,
+  // =========================
+  // HERO HEADER
+  // =========================
 
-      appBar: AppBar(
-        backgroundColor: navyBlue,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: false,
-        title: const Row(
+  Widget _buildHeroHeader() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(
+        22,
+        20,
+        22,
+        32,
+      ),
+      decoration: const BoxDecoration(
+        color: navyBlue,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(34),
+          bottomRight: Radius.circular(34),
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -28,
+            top: -35,
+            child: Icon(
+              Icons.public_rounded,
+              size: 175,
+              color: Colors.white.withValues(alpha: 0.035),
+            ),
+          ),
+
+          Positioned(
+            right: 35,
+            bottom: -12,
+            child: Icon(
+              Icons.flight_takeoff_rounded,
+              size: 80,
+              color: sunsetOrange.withValues(alpha: 0.06),
+            ),
+          ),
+
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: sunsetOrange,
+                      borderRadius: BorderRadius.circular(15),
+                      boxShadow: [
+                        BoxShadow(
+                          color: sunsetOrange.withValues(alpha: 0.25),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.public_rounded,
+                      color: navyBlue,
+                      size: 27,
+                    ),
+                  ),
+
+                  const SizedBox(width: 12),
+
+                  Text(
+                    'World Explorer',
+                    style: GoogleFonts.poppins(
+                      color: white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.1,
+                    ),
+                  ),
+
+                  const Spacer(),
+
+                  Material(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: _reloadCountries,
+                      child: const Padding(
+                        padding: EdgeInsets.all(11),
+                        child: Icon(
+                          Icons.refresh_rounded,
+                          color: white,
+                          size: 21,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 30),
+
+              Text(
+                'EXPLORE THE WORLD',
+                style: GoogleFonts.poppins(
+                  color: sunsetOrange,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
+                ),
+              ),
+
+              const SizedBox(height: 7),
+
+              Text(
+                'Jelajahi Dunia 🌍',
+                style: GoogleFonts.poppins(
+                  color: white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  height: 1.15,
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
+              Text(
+                'Temukan informasi menarik dari berbagai negara.',
+                style: GoogleFonts.poppins(
+                  color: blueGray,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // =========================
+  // SEARCH
+  // =========================
+
+  Widget _buildSearchBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        18,
+        18,
+        18,
+        16,
+      ),
+      child: TextField(
+        controller: _searchController,
+        onChanged: (value) {
+          setState(() {
+            _searchQuery = value;
+          });
+        },
+        style: GoogleFonts.poppins(
+          color: white,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+        ),
+        cursorColor: sunsetOrange,
+        decoration: InputDecoration(
+          hintText: 'Cari nama negara...',
+          hintStyle: GoogleFonts.poppins(
+            color: blueGray.withValues(alpha: 0.65),
+            fontSize: 13.5,
+          ),
+          prefixIcon: const Icon(
+            Icons.search_rounded,
+            color: sunsetOrange,
+            size: 24,
+          ),
+          suffixIcon: _searchQuery.isNotEmpty
+              ? IconButton(
+            tooltip: 'Hapus pencarian',
+            icon: const Icon(
+              Icons.close_rounded,
+              color: blueGray,
+            ),
+            onPressed: () {
+              _searchController.clear();
+
+              setState(() {
+                _searchQuery = '';
+              });
+            },
+          )
+              : null,
+          filled: true,
+          fillColor: deepBlue,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 17,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: BorderSide(
+              color: Colors.white.withValues(alpha: 0.06),
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: const BorderSide(
+              color: sunsetOrange,
+              width: 1.3,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // =========================
+  // SECTION HEADER
+  // =========================
+
+  Widget _buildSectionHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        12,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: sunsetOrange.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.explore_rounded,
+              color: sunsetOrange,
+              size: 22,
+            ),
+          ),
+
+          const SizedBox(width: 11),
+
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Daftar Negara',
+                style: GoogleFonts.poppins(
+                  color: white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+
+              Text(
+                'Discover places around the world',
+                style: GoogleFonts.poppins(
+                  color: blueGray,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // =========================
+  // INFO ICON
+  // =========================
+
+  Widget _infoIcon({
+    required IconData icon,
+  }) {
+    return Container(
+      width: 27,
+      height: 27,
+      decoration: BoxDecoration(
+        color: sunsetOrange.withValues(alpha: 0.10),
+        shape: BoxShape.circle,
+      ),
+      child: const Icon(
+        Icons.public_rounded,
+        color: sunsetOrange,
+        size: 14,
+      ),
+    );
+  }
+
+  // =========================
+  // COUNTRY CARD
+  // =========================
+
+  Widget _buildCountryCard(Country country) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        18,
+        5,
+        18,
+        9,
+      ),
+      decoration: BoxDecoration(
+        color: deepBlue,
+        borderRadius: BorderRadius.circular(23),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.06),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(23),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    CountryDetailPage(
+                      country: country,
+                    ),
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                // FLAG
+                Container(
+                  width: 68,
+                  height: 68,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: navyBlue,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: sunsetOrange.withValues(alpha: 0.30),
+                      width: 2,
+                    ),
+                  ),
+                  child: Text(
+                    country.flag,
+                    style: const TextStyle(
+                      fontSize: 36,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(width: 14),
+
+                // INFO
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        country.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          color: white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      // CAPITAL
+                      Row(
+                        children: [
+                          _infoIcon(
+                            icon: Icons.location_city_rounded,
+                          ),
+
+                          const SizedBox(width: 7),
+
+                          Expanded(
+                            child: Text(
+                              country.capital.isEmpty
+                                  ? 'Ibu kota tidak tersedia'
+                                  : country.capital,
+                              maxLines: 1,
+                              overflow:
+                              TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                color: blueGray,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      // REGION
+                      Row(
+                        children: [
+                          Container(
+                            width: 27,
+                            height: 27,
+                            decoration: BoxDecoration(
+                              color: Colors.white
+                                  .withValues(alpha: 0.05),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.public_rounded,
+                              color: blueGray,
+                              size: 14,
+                            ),
+                          ),
+
+                          const SizedBox(width: 7),
+
+                          Expanded(
+                            child: Text(
+                              country.region.isEmpty
+                                  ? 'Wilayah tidak tersedia'
+                                  : country.region,
+                              maxLines: 1,
+                              overflow:
+                              TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                color: blueGray.withValues(
+                                  alpha: 0.75,
+                                ),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(width: 8),
+
+                // ARROW
+                Container(
+                  width: 39,
+                  height: 39,
+                  decoration: BoxDecoration(
+                    color: sunsetOrange.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    color: sunsetOrange,
+                    size: 15,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // =========================
+  // ERROR STATE
+  // =========================
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.public, size: 27),
-            SizedBox(width: 10),
+            Container(
+              width: 90,
+              height: 90,
+              decoration: BoxDecoration(
+                color: sunsetOrange.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.cloud_off_rounded,
+                size: 46,
+                color: sunsetOrange,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
             Text(
-              'World Explorer',
-              style: TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.3,
+              'Belum berhasil memuat data',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: white,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            Text(
+              'Periksa koneksi internet, lalu coba lagi.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                color: blueGray,
+                fontSize: 13,
+                height: 1.5,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            ElevatedButton.icon(
+              onPressed: _reloadCountries,
+              icon: const Icon(
+                Icons.refresh_rounded,
+              ),
+              label: Text(
+                'Coba Lagi',
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: sunsetOrange,
+                foregroundColor: navyBlue,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 13,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Muat Ulang',
-            icon: const Icon(
-              Icons.refresh_rounded,
-              size: 27,
-            ),
-            onPressed: _reloadCountries,
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
+    );
+  }
 
-      body: Column(
-        children: [
-          // Header biru
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 30),
-            decoration: const BoxDecoration(
-              color: navyBlue,
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(30),
-                bottomRight: Radius.circular(30),
+  // =========================
+  // EMPTY SEARCH
+  // =========================
+
+  Widget _buildEmptySearchState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 90,
+              height: 90,
+              decoration: BoxDecoration(
+                color: sunsetOrange.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.search_off_rounded,
+                size: 46,
+                color: sunsetOrange,
               ),
             ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Jelajahi Dunia! 🌍',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    height: 1.3,
-                  ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Temukan informasi menarik dari berbagai negara.',
-                  style: TextStyle(
-                    color: Color(0xFFDCE8FF),
-                    fontSize: 15,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
 
-          // Kolom pencarian
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 22, 18, 14),
-            child: TextField(
-              controller: _searchController,
-              style: const TextStyle(
-                fontSize: 16,
-                color: textColor,
+            const SizedBox(height: 18),
+
+            Text(
+              'Negara tidak ditemukan',
+              style: GoogleFonts.poppins(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: white,
               ),
-              decoration: InputDecoration(
-                hintText: 'Cari nama negara...',
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
-                  size: 25,
-                  color: primaryBlue,
-                ),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                  tooltip: 'Hapus pencarian',
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() {
-                      _searchQuery = '';
-                    });
-                  },
-                )
-                    : null,
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 17,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: const BorderSide(
-                    color: Color(0xFFE0E9F5),
-                  ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: const BorderSide(
-                    color: Color(0xFFE0E9F5),
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
-                  borderSide: const BorderSide(
-                    color: primaryBlue,
-                    width: 1.5,
-                  ),
-                ),
+            ),
+
+            const SizedBox(height: 7),
+
+            Text(
+              'Tidak ada negara yang cocok dengan\n'
+                  '"$_searchQuery".',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                color: blueGray,
+                fontSize: 13,
+                height: 1.5,
               ),
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value;
-                });
-              },
             ),
-          ),
+          ],
+        ),
+      ),
+    );
+  }
 
-          // Judul daftar
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 22,
-              vertical: 4,
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.explore_outlined,
-                  color: primaryBlue,
-                  size: 23,
-                ),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'Daftar Negara',
-                    style: TextStyle(
-                      color: navyBlue,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                if (_searchQuery.isNotEmpty)
-                  Text(
-                    'Hasil pencarian',
-                    style: TextStyle(
-                      color: secondaryText,
-                      fontSize: 12,
-                    ),
-                  ),
-              ],
-            ),
-          ),
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: navyBlue,
 
-          const SizedBox(height: 8),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // HEADER
+            _buildHeroHeader(),
 
-          // Data dari API
-          Expanded(
-            child: FutureBuilder<List<Country>>(
-              future: _countriesFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(
-                      color: primaryBlue,
-                    ),
-                  );
-                }
+            // SEARCH
+            _buildSearchBar(),
 
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.cloud_off_rounded,
-                            size: 58,
-                            color: secondaryText,
-                          ),
-                          const SizedBox(height: 14),
-                          const Text(
-                            'Belum berhasil memuat data negara.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                              color: textColor,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Periksa koneksi internet, lalu coba lagi.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: secondaryText,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          ElevatedButton.icon(
-                            onPressed: _reloadCountries,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Coba Lagi'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                final allCountries = snapshot.data ?? [];
-
-                final countries = allCountries.where((country) {
-                  return country.name.toLowerCase().contains(
-                    _searchQuery.trim().toLowerCase(),
-                  );
-                }).toList();
-
-                if (countries.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.search_off_rounded,
-                          size: 60,
-                          color: Color(0xFF9AA9BD),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Negara tidak ditemukan',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.bold,
-                            color: navyBlue,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Coba gunakan nama negara lain.',
-                          style: TextStyle(
-                            color: secondaryText,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.only(
-                    top: 4,
-                    bottom: 20,
-                  ),
-                  itemCount: countries.length,
-                  itemBuilder: (context, index) {
-                    final country = countries[index];
-
-                    return Card(
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      elevation: 2,
-                      shadowColor: navyBlue.withValues(alpha: 0.08),
-                      color: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        side: const BorderSide(
-                          color: Color(0xFFE8EFF8),
-                        ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        leading: Container(
-                          width: 58,
-                          height: 58,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF2F7FF),
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child: Text(
-                            country.flag,
-                            style: const TextStyle(fontSize: 34),
-                          ),
-                        ),
-                        title: Text(
-                          country.name,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: navyBlue,
-                            height: 1.3,
-                          ),
-                        ),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 7),
-                          child: Column(
-                            crossAxisAlignment:
-                            CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.location_city_rounded,
-                                    size: 15,
-                                    color: primaryBlue,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Expanded(
-                                    child: Text(
-                                      'Ibu kota: ${country.capital}',
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        color: textColor,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 5),
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.public_rounded,
-                                    size: 15,
-                                    color: primaryBlue,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Expanded(
-                                    child: Text(
-                                      'Wilayah: ${country.region}',
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        color: secondaryText,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        trailing: const Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 17,
-                          color: primaryBlue,
-                        ),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  CountryDetailPage(
-                                    country: country,
-                                  ),
-                            ),
-                          );
-                        },
+            // CONTENT
+            Expanded(
+              child: FutureBuilder<List<Country>>(
+                future: _countriesFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState ==
+                      ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: sunsetOrange,
                       ),
                     );
-                  },
-                );
-              },
+                  }
+
+                  if (snapshot.hasError) {
+                    return _buildErrorState();
+                  }
+
+                  final allCountries =
+                      snapshot.data ?? [];
+
+                  final countries =
+                  allCountries.where((country) {
+                    return country.name
+                        .toLowerCase()
+                        .contains(
+                      _searchQuery
+                          .trim()
+                          .toLowerCase(),
+                    );
+                  }).toList();
+
+                  if (countries.isEmpty) {
+                    return _buildEmptySearchState();
+                  }
+
+                  return Column(
+                    children: [
+                      _buildSectionHeader(),
+
+                      const SizedBox(height: 2),
+
+                      Expanded(
+                        child: RefreshIndicator(
+                          color: sunsetOrange,
+                          backgroundColor: deepBlue,
+                          onRefresh: () async {
+                            _reloadCountries();
+                            await _countriesFuture;
+                          },
+                          child: ListView.builder(
+                            physics:
+                            const AlwaysScrollableScrollPhysics(),
+                            padding:
+                            const EdgeInsets.only(
+                              top: 3,
+                              bottom: 25,
+                            ),
+                            itemCount:
+                            countries.length,
+                            itemBuilder:
+                                (context, index) {
+                              return _buildCountryCard(
+                                countries[index],
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
+      ),
+
+      // FAVORITE
+      floatingActionButton:
+      FloatingActionButton(
+        heroTag: 'favoriteButton',
+        backgroundColor: sunsetOrange,
+        foregroundColor: navyBlue,
+        elevation: 5,
+        onPressed: () {
+          Navigator.pushNamed(
+            context,
+            '/favorite',
+          );
+        },
+        child: const Icon(
+          Icons.favorite_rounded,
+        ),
       ),
     );
   }

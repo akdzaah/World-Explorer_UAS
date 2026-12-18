@@ -1,13 +1,60 @@
 
 import 'package:flutter/material.dart';
-import 'pages/country_list_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
+import 'pages/favorite_page.dart';
+import 'pages/wishlist_page.dart';
+import 'pages/world_map_page.dart';
+import 'pages/main_navigation_page.dart';
+import 'services/notification_service.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await NotificationService.initialize();
+
   runApp(const InformasiNegaraApp());
 }
 
-class InformasiNegaraApp extends StatelessWidget {
+class InformasiNegaraApp extends StatefulWidget {
   const InformasiNegaraApp({super.key});
+
+  @override
+  State<InformasiNegaraApp> createState() =>
+      _InformasiNegaraAppState();
+}
+
+class _InformasiNegaraAppState extends State<InformasiNegaraApp> {
+  bool _isDarkMode = true;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTheme();
+  }
+
+  Future<void> _loadTheme() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    if (!mounted) return;
+
+    setState(() {
+      _isDarkMode = prefs.getBool('is_dark_mode') ?? true;
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _changeTheme(bool isDarkMode) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('is_dark_mode', isDarkMode);
+
+    if (!mounted) return;
+
+    setState(() {
+      _isDarkMode = isDarkMode;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,18 +67,17 @@ class InformasiNegaraApp extends StatelessWidget {
       title: 'Informasi Negara',
       debugShowCheckedModeBanner: false,
 
+      themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
+
       theme: ThemeData(
         useMaterial3: true,
-
         colorScheme: ColorScheme.fromSeed(
           seedColor: primaryBlue,
           primary: primaryBlue,
           secondary: navyBlue,
           surface: Colors.white,
         ),
-
         scaffoldBackgroundColor: backgroundColor,
-
         appBarTheme: const AppBarTheme(
           backgroundColor: navyBlue,
           foregroundColor: Colors.white,
@@ -44,7 +90,6 @@ class InformasiNegaraApp extends StatelessWidget {
             letterSpacing: 0.3,
           ),
         ),
-
         cardTheme: CardThemeData(
           color: Colors.white,
           elevation: 2,
@@ -57,7 +102,6 @@ class InformasiNegaraApp extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
           ),
         ),
-
         textTheme: const TextTheme(
           headlineLarge: TextStyle(
             fontSize: 30,
@@ -79,16 +123,9 @@ class InformasiNegaraApp extends StatelessWidget {
             fontWeight: FontWeight.w600,
             color: textColor,
           ),
-          bodyLarge: TextStyle(
-            fontSize: 16,
-            color: textColor,
-          ),
-          bodyMedium: TextStyle(
-            fontSize: 14,
-            color: textColor,
-          ),
+          bodyLarge: TextStyle(fontSize: 16, color: textColor),
+          bodyMedium: TextStyle(fontSize: 14, color: textColor),
         ),
-
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,
@@ -119,7 +156,6 @@ class InformasiNegaraApp extends StatelessWidget {
             ),
           ),
         ),
-
         listTileTheme: const ListTileThemeData(
           iconColor: primaryBlue,
           contentPadding: EdgeInsets.symmetric(
@@ -127,14 +163,37 @@ class InformasiNegaraApp extends StatelessWidget {
             vertical: 8,
           ),
         ),
-
         dividerTheme: const DividerThemeData(
           color: Color(0xFFE5ECF5),
           thickness: 1,
         ),
       ),
 
-      home: const CountryListPage(),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: primaryBlue,
+          brightness: Brightness.dark,
+        ),
+      ),
+
+      home: _isLoading
+          ? const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      )
+          : MainNavigationPage(
+        isDarkMode: _isDarkMode,
+        onThemeChanged: _changeTheme,
+      ),
+
+      routes: {
+        '/favorite': (context) => const FavoritePage(),
+        '/wishlist': (context) => const WishlistPage(),
+        '/world-map': (context) => const WorldMapPage(),
+      },
     );
   }
 }

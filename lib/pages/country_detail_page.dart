@@ -1,8 +1,11 @@
-
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../models/country.dart';
 import '../services/country_api_service.dart';
+import '../services/favorite_service.dart';
+import 'city_list_page.dart';
+import 'add_destination_page.dart';
 
 class CountryDetailPage extends StatefulWidget {
   final Country country;
@@ -13,24 +16,93 @@ class CountryDetailPage extends StatefulWidget {
   });
 
   @override
-  State<CountryDetailPage> createState() => _CountryDetailPageState();
+  State<CountryDetailPage> createState() =>
+      _CountryDetailPageState();
 }
 
-class _CountryDetailPageState extends State<CountryDetailPage> {
-  final CountryApiService _apiService = CountryApiService();
+class _CountryDetailPageState
+    extends State<CountryDetailPage> {
+  final CountryApiService _apiService =
+  CountryApiService();
+
+  final FavoriteService _favoriteService =
+  FavoriteService();
 
   late Future<Country> _detailFuture;
 
-  static const Color navyBlue = Color(0xFF163A70);
-  static const Color primaryBlue = Color(0xFF3478F6);
-  static const Color backgroundColor = Color(0xFFF2F7FF);
-  static const Color textColor = Color(0xFF263445);
-  static const Color secondaryText = Color(0xFF7A8799);
+  bool _isFavorite = false;
+
+  static const Color navyBlue =
+  Color(0xFF0B1730);
+
+  static const Color deepBlue =
+  Color(0xFF172B4D);
+
+  static const Color sunsetOrange =
+  Color(0xFFFF941F);
+
+  static const Color white =
+  Color(0xFFFFFFFF);
+
+  static const Color blueGray =
+  Color(0xFFAAB8CC);
 
   @override
   void initState() {
     super.initState();
+
     _detailFuture = _loadDetail();
+
+    _checkFavorite();
+  }
+
+  Future<void> _checkFavorite() async {
+    if (widget.country.code.isEmpty) {
+      return;
+    }
+
+    final result =
+    await _favoriteService.isFavorite(
+      widget.country.code,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _isFavorite = result;
+    });
+  }
+
+  Future<void> _toggleFavorite() async {
+    if (widget.country.code.isEmpty) {
+      return;
+    }
+
+    await _favoriteService.toggleFavorite(
+      widget.country.code,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _isFavorite = !_isFavorite;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: deepBlue,
+        content: Text(
+          _isFavorite
+              ? '${widget.country.name} ditambahkan ke favorit'
+              : '${widget.country.name} dihapus dari favorit',
+          style: GoogleFonts.poppins(
+            color: white,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    );
   }
 
   Future<Country> _loadDetail() {
@@ -38,7 +110,9 @@ class _CountryDetailPageState extends State<CountryDetailPage> {
       return Future.value(widget.country);
     }
 
-    return _apiService.getCountryDetail(widget.country.code);
+    return _apiService.getCountryDetail(
+      widget.country.code,
+    );
   }
 
   String _formatNumber(num number) {
@@ -50,31 +124,130 @@ class _CountryDetailPageState extends State<CountryDetailPage> {
     );
   }
 
-  Widget _sectionTitle(String title, IconData icon) {
+  Widget _buildSectionHeader({
+    required String eyebrow,
+    required String title,
+    required IconData icon,
+  }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(
+        bottom: 14,
+      ),
       child: Row(
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 42,
+            height: 42,
             decoration: BoxDecoration(
-              color: primaryBlue.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(12),
+              color: sunsetOrange.withValues(
+                alpha: 0.11,
+              ),
+              borderRadius:
+              BorderRadius.circular(14),
             ),
             child: Icon(
               icon,
-              color: primaryBlue,
-              size: 22,
+              color: sunsetOrange,
+              size: 21,
             ),
           ),
+
           const SizedBox(width: 11),
+
+          Column(
+            crossAxisAlignment:
+            CrossAxisAlignment.start,
+            children: [
+              Text(
+                eyebrow,
+                style: GoogleFonts.poppins(
+                  color: sunsetOrange,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.5,
+                ),
+              ),
+
+              const SizedBox(height: 2),
+
+              Text(
+                title,
+                style: GoogleFonts.poppins(
+                  color: white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatCard({
+    required IconData icon,
+    required String label,
+    required String value,
+    bool fullWidth = false,
+  }) {
+    return Container(
+      width: fullWidth ? double.infinity : null,
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: deepBlue,
+        borderRadius:
+        BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withValues(
+            alpha: 0.06,
+          ),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment:
+        CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 35,
+            height: 35,
+            decoration: BoxDecoration(
+              color: sunsetOrange.withValues(
+                alpha: 0.10,
+              ),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              icon,
+              color: sunsetOrange,
+              size: 18,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
           Text(
-            title,
-            style: const TextStyle(
-              fontSize: 20,
-              color: navyBlue,
-              fontWeight: FontWeight.bold,
+            label.toUpperCase(),
+            style: GoogleFonts.poppins(
+              color: blueGray,
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1,
+            ),
+          ),
+
+          const SizedBox(height: 4),
+
+          Text(
+            value,
+            maxLines: 2,
+            overflow:
+            TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              color: white,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              height: 1.3,
             ),
           ),
         ],
@@ -82,305 +255,750 @@ class _CountryDetailPageState extends State<CountryDetailPage> {
     );
   }
 
-  Widget _infoCard({
+  Widget _buildInfoRow({
     required IconData icon,
     required String title,
     required String value,
-    required Color iconColor,
   }) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: 1,
-      shadowColor: navyBlue.withValues(alpha: 0.06),
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(
-          color: Color(0xFFE5EDF8),
+    return Container(
+      margin: const EdgeInsets.only(
+        bottom: 10,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 15,
+        vertical: 13,
+      ),
+      decoration: BoxDecoration(
+        color: deepBlue,
+        borderRadius:
+        BorderRadius.circular(17),
+        border: Border.all(
+          color: Colors.white.withValues(
+            alpha: 0.05,
+          ),
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(15),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(15),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(
+                alpha: 0.05,
               ),
-              child: Icon(
-                icon,
-                color: iconColor,
-                size: 25,
+              borderRadius:
+              BorderRadius.circular(11),
+            ),
+            child: Icon(
+              icon,
+              color: blueGray,
+              size: 18,
+            ),
+          ),
+
+          const SizedBox(width: 12),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.poppins(
+                    color: blueGray,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+
+                const SizedBox(height: 2),
+
+                Text(
+                  value,
+                  style: GoogleFonts.poppins(
+                    color: white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHero(Country country) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(
+        22,
+        24,
+        22,
+        25,
+      ),
+      decoration: BoxDecoration(
+        color: deepBlue,
+        borderRadius:
+        BorderRadius.circular(30),
+        border: Border.all(
+          color: Colors.white.withValues(
+            alpha: 0.06,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: 0.18,
+            ),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -30,
+            top: -35,
+            child: Icon(
+              Icons.public_rounded,
+              size: 170,
+              color: Colors.white.withValues(
+                alpha: 0.025,
               ),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+
+          Positioned(
+            left: -20,
+            bottom: -35,
+            child: Icon(
+              Icons.flight_takeoff_rounded,
+              size: 110,
+              color: sunsetOrange.withValues(
+                alpha: 0.035,
+              ),
+            ),
+          ),
+
+          Column(
+            crossAxisAlignment:
+            CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: secondaryText,
-                      fontWeight: FontWeight.w500,
+                  Container(
+                    padding:
+                    const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: sunsetOrange
+                          .withValues(
+                        alpha: 0.12,
+                      ),
+                      borderRadius:
+                      BorderRadius.circular(
+                        30,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize:
+                      MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.public_rounded,
+                          color: sunsetOrange,
+                          size: 13,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          country.region.isEmpty
+                              ? 'COUNTRY'
+                              : country.region
+                              .toUpperCase(),
+                          style:
+                          GoogleFonts.poppins(
+                            color:
+                            sunsetOrange,
+                            fontSize: 8.5,
+                            fontWeight:
+                            FontWeight.w900,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: textColor,
-                      fontWeight: FontWeight.bold,
-                      height: 1.4,
+
+                  const Spacer(),
+
+                  Material(
+                    color: _isFavorite
+                        ? sunsetOrange
+                        : Colors.white
+                        .withValues(
+                      alpha: 0.08,
+                    ),
+                    borderRadius:
+                    BorderRadius.circular(
+                      14,
+                    ),
+                    child: InkWell(
+                      borderRadius:
+                      BorderRadius.circular(
+                        14,
+                      ),
+                      onTap:
+                      _toggleFavorite,
+                      child: Padding(
+                        padding:
+                        const EdgeInsets.all(
+                          11,
+                        ),
+                        child: Icon(
+                          _isFavorite
+                              ? Icons
+                              .favorite_rounded
+                              : Icons
+                              .favorite_border_rounded,
+                          color: _isFavorite
+                              ? navyBlue
+                              : white,
+                          size: 21,
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
-        ),
+
+              const SizedBox(height: 25),
+
+              Center(
+                child: Container(
+                  width: 112,
+                  height: 92,
+                  alignment:
+                  Alignment.center,
+                  decoration: BoxDecoration(
+                    color: navyBlue,
+                    borderRadius:
+                    BorderRadius.circular(
+                      24,
+                    ),
+                    border: Border.all(
+                      color: sunsetOrange
+                          .withValues(
+                        alpha: 0.25,
+                      ),
+                      width: 2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: sunsetOrange
+                            .withValues(
+                          alpha: 0.08,
+                        ),
+                        blurRadius: 20,
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    country.flag,
+                    style:
+                    const TextStyle(
+                      fontSize: 60,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              Center(
+                child: Text(
+                  country.name,
+                  textAlign:
+                  TextAlign.center,
+                  style:
+                  GoogleFonts.poppins(
+                    color: white,
+                    fontSize: 28,
+                    fontWeight:
+                    FontWeight.w900,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 7),
+
+              Center(
+                child: Text(
+                  country.capital.isEmpty
+                      ? 'Explore this destination'
+                      : country.capital,
+                  textAlign:
+                  TextAlign.center,
+                  style:
+                  GoogleFonts.poppins(
+                    color: blueGray,
+                    fontSize: 12.5,
+                    fontWeight:
+                    FontWeight.w500,
+                  ),
+                ),
+              ),
+
+              if (country.code.isNotEmpty) ...[
+                const SizedBox(height: 15),
+
+                Center(
+                  child: Container(
+                    padding:
+                    const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 7,
+                    ),
+                    decoration:
+                    BoxDecoration(
+                      color: Colors.white
+                          .withValues(
+                        alpha: 0.06,
+                      ),
+                      borderRadius:
+                      BorderRadius.circular(
+                        30,
+                      ),
+                    ),
+                    child: Text(
+                      'ISO • ${country.code.toUpperCase()}',
+                      style:
+                      GoogleFonts.poppins(
+                        color: blueGray,
+                        fontSize: 9.5,
+                        fontWeight:
+                        FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildActionButtons(
+      Country country,
+      ) {
+    return Column(
+      children: [
+        SizedBox(
+          width: double.infinity,
+          height: 56,
+          child: ElevatedButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      CityListPage(
+                        country: country,
+                      ),
+                ),
+              );
+            },
+            icon: const Icon(
+              Icons.location_city_rounded,
+              size: 21,
+            ),
+            label: Text(
+              'Jelajahi Kota',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            style:
+            ElevatedButton.styleFrom(
+              backgroundColor:
+              sunsetOrange,
+              foregroundColor:
+              navyBlue,
+              elevation: 0,
+              shape:
+              RoundedRectangleBorder(
+                borderRadius:
+                BorderRadius.circular(
+                  18,
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 11),
+
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: OutlinedButton.icon(
+            onPressed: () async {
+              final result =
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      AddDestinationPage(
+                        initialCountry:
+                        country.name,
+                      ),
+                ),
+              );
+
+              if (result == true && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    backgroundColor: deepBlue,
+                    content: Text(
+                      'Destinasi berhasil ditambahkan ke Wishlist ✈️',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                );
+              }
+            },
+            icon: const Icon(
+              Icons.bookmark_add_rounded,
+              size: 20,
+            ),
+            label: Text(
+              'Tambah ke Wishlist',
+              style: GoogleFonts.poppins(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            style:
+            OutlinedButton.styleFrom(
+              foregroundColor:
+              white,
+              side: BorderSide(
+                color: Colors.white
+                    .withValues(
+                  alpha: 0.13,
+                ),
+              ),
+              shape:
+              RoundedRectangleBorder(
+                borderRadius:
+                BorderRadius.circular(
+                  18,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor: navyBlue,
+
       appBar: AppBar(
         backgroundColor: navyBlue,
-        foregroundColor: Colors.white,
+        foregroundColor: white,
         elevation: 0,
-        title: const Text('Detail Negara'),
+
+        title: Text(
+          'Country Details',
+          style: GoogleFonts.poppins(
+            color: white,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
       ),
+
       body: FutureBuilder<Country>(
         future: _detailFuture,
         builder: (context, snapshot) {
-          final country = snapshot.data ?? widget.country;
+          final country =
+              snapshot.data ?? widget.country;
 
-          final currencies = country.currencies.isEmpty
+          final currencies =
+          country.currencies.isEmpty
               ? 'Informasi tidak tersedia'
               : country.currencies.join(', ');
 
-          final languages = country.languages.isEmpty
+          final languages =
+          country.languages.isEmpty
               ? 'Informasi tidak tersedia'
               : country.languages.join(', ');
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+            physics:
+            const BouncingScrollPhysics(),
+            padding:
+            const EdgeInsets.fromLTRB(
+              18,
+              8,
+              18,
+              35,
+            ),
             children: [
-              // Header negara
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 28,
-                ),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [navyBlue, primaryBlue],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              _buildHero(country),
+
+              const SizedBox(height: 25),
+
+              _buildSectionHeader(
+                eyebrow: 'AT A GLANCE',
+                title: 'Quick Facts',
+                icon: Icons.insights_rounded,
+              ),
+
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting)
+                Container(
+                  margin:
+                  const EdgeInsets.only(
+                    bottom: 16,
                   ),
-                  borderRadius: BorderRadius.circular(25),
-                  boxShadow: [
-                    BoxShadow(
-                      color: navyBlue.withValues(alpha: 0.16),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
+                  height: 3,
+                  decoration:
+                  BoxDecoration(
+                    color: deepBlue,
+                    borderRadius:
+                    BorderRadius.circular(
+                      10,
                     ),
-                  ],
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Positioned(
-                      right: -15,
-                      top: -18,
-                      child: Icon(
-                        Icons.public_rounded,
-                        size: 110,
-                        color: Colors.white.withValues(alpha: 0.07),
+                  ),
+                  child: Align(
+                    alignment:
+                    Alignment.centerLeft,
+                    child: Container(
+                      width: 90,
+                      decoration:
+                      BoxDecoration(
+                        color:
+                        sunsetOrange,
+                        borderRadius:
+                        BorderRadius
+                            .circular(
+                          10,
+                        ),
                       ),
                     ),
-                    Column(
-                      children: [
-                        Container(
-                          width: 112,
-                          height: 96,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.20),
-                            ),
-                          ),
-                          child: Text(
-                            country.flag,
-                            style: const TextStyle(fontSize: 62),
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        Text(
-                          country.name,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 27,
-                            fontWeight: FontWeight.bold,
-                            height: 1.3,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          country.region.isEmpty
-                              ? 'Informasi negara'
-                              : country.region,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Color(0xFFDCE8FF),
-                            fontSize: 15,
-                          ),
-                        ),
-                        if (country.code.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                            child: Text(
-                              'Kode negara: ${country.code.toUpperCase()}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 26),
-
-              _sectionTitle(
-                'Informasi Umum',
-                Icons.info_outline_rounded,
-              ),
-
-              if (snapshot.connectionState == ConnectionState.waiting)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 16),
-                  child: LinearProgressIndicator(
-                    color: primaryBlue,
-                    minHeight: 3,
                   ),
                 ),
 
               if (snapshot.hasError)
                 Container(
-                  margin: const EdgeInsets.only(bottom: 16),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF4E5),
-                    borderRadius: BorderRadius.circular(14),
+                  margin:
+                  const EdgeInsets.only(
+                    bottom: 16,
                   ),
-                  child: const Text(
-                    'Detail belum berhasil dimuat. Data yang tersedia '
-                        'tetap ditampilkan. Periksa koneksi internet '
-                        'dan coba muat ulang.',
-                    style: TextStyle(
-                      color: Color(0xFF8A4B08),
-                      fontSize: 14,
-                      height: 1.5,
+                  padding:
+                  const EdgeInsets.all(
+                    15,
+                  ),
+                  decoration:
+                  BoxDecoration(
+                    color: const Color(
+                      0xFF2A2330,
                     ),
+                    borderRadius:
+                    BorderRadius.circular(
+                      17,
+                    ),
+                    border: Border.all(
+                      color: sunsetOrange
+                          .withValues(
+                        alpha: 0.18,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment:
+                    CrossAxisAlignment
+                        .start,
+                    children: [
+                      const Icon(
+                        Icons
+                            .cloud_off_rounded,
+                        color:
+                        sunsetOrange,
+                        size: 21,
+                      ),
+                      const SizedBox(
+                        width: 10,
+                      ),
+                      Expanded(
+                        child: Text(
+                          'Detail terbaru belum berhasil dimuat. Data yang tersedia tetap ditampilkan.',
+                          style:
+                          GoogleFonts
+                              .poppins(
+                            color:
+                            blueGray,
+                            fontSize: 11.5,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
 
-              _infoCard(
-                icon: Icons.location_city_rounded,
-                title: 'Ibu Kota',
-                value: country.capital.isEmpty
-                    ? 'Informasi tidak tersedia'
-                    : country.capital,
-                iconColor: primaryBlue,
+              Row(
+                children: [
+                  Expanded(
+                    child:
+                    _buildStatCard(
+                      icon: Icons
+                          .location_city_rounded,
+                      label: 'Capital',
+                      value: country
+                          .capital
+                          .isEmpty
+                          ? '-'
+                          : country.capital,
+                    ),
+                  ),
+
+                  const SizedBox(width: 10),
+
+                  Expanded(
+                    child:
+                    _buildStatCard(
+                      icon:
+                      Icons.public_rounded,
+                      label: 'Region',
+                      value: country
+                          .region
+                          .isEmpty
+                          ? '-'
+                          : country.region,
+                    ),
+                  ),
+                ],
               ),
 
-              _infoCard(
-                icon: Icons.public_rounded,
-                title: 'Wilayah',
-                value: country.region.isEmpty
-                    ? 'Informasi tidak tersedia'
-                    : country.region,
-                iconColor: const Color(0xFF168A78),
+              const SizedBox(height: 10),
+
+              Row(
+                children: [
+                  Expanded(
+                    child:
+                    _buildStatCard(
+                      icon: Icons
+                          .people_alt_rounded,
+                      label: 'Population',
+                      value: country
+                          .population >
+                          0
+                          ? _formatNumber(
+                        country
+                            .population,
+                      )
+                          : '-',
+                    ),
+                  ),
+
+                  const SizedBox(width: 10),
+
+                  Expanded(
+                    child:
+                    _buildStatCard(
+                      icon:
+                      Icons.map_rounded,
+                      label: 'Area',
+                      value: country.area >
+                          0
+                          ? '${_formatNumber(country.area)} km²'
+                          : '-',
+                    ),
+                  ),
+                ],
               ),
 
-              _infoCard(
-                icon: Icons.people_alt_rounded,
-                title: 'Populasi',
-                value: country.population > 0
-                    ? '${_formatNumber(country.population)} jiwa'
-                    : 'Informasi tidak tersedia',
-                iconColor: const Color(0xFF8B5CF6),
+              const SizedBox(height: 27),
+
+              _buildSectionHeader(
+                eyebrow: 'MORE DETAILS',
+                title: 'Informasi Tambahan',
+                icon: Icons.auto_awesome_rounded,
               ),
 
-              _infoCard(
-                icon: Icons.map_rounded,
-                title: 'Luas Wilayah',
-                value: country.area > 0
-                    ? '${_formatNumber(country.area)} km²'
-                    : 'Informasi tidak tersedia',
-                iconColor: const Color(0xFFE69526),
-              ),
-
-              const SizedBox(height: 12),
-
-              _sectionTitle(
-                'Informasi Tambahan',
-                Icons.auto_awesome_rounded,
-              ),
-
-              _infoCard(
-                icon: Icons.payments_rounded,
+              _buildInfoRow(
+                icon:
+                Icons.payments_rounded,
                 title: 'Mata Uang',
                 value: currencies,
-                iconColor: const Color(0xFF168A78),
               ),
 
-              _infoCard(
-                icon: Icons.translate_rounded,
+              _buildInfoRow(
+                icon:
+                Icons.translate_rounded,
                 title: 'Bahasa',
                 value: languages,
-                iconColor: primaryBlue,
+              ),
+
+              const SizedBox(height: 16),
+
+              _buildActionButtons(
+                country,
               ),
 
               if (snapshot.hasError) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
+
                 SizedBox(
-                  height: 50,
-                  child: FilledButton.icon(
+                  height: 48,
+                  child:
+                  TextButton.icon(
                     onPressed: () {
                       setState(() {
-                        _detailFuture = _loadDetail();
+                        _detailFuture =
+                            _loadDetail();
                       });
                     },
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Muat Ulang Informasi'),
+                    icon: const Icon(
+                      Icons
+                          .refresh_rounded,
+                      color:
+                      sunsetOrange,
+                      size: 18,
+                    ),
+                    label: Text(
+                      'Muat Ulang Informasi',
+                      style:
+                      GoogleFonts
+                          .poppins(
+                        color:
+                        sunsetOrange,
+                        fontSize: 11.5,
+                        fontWeight:
+                        FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ],
